@@ -182,6 +182,7 @@ const DATA = [
             loot: [
               { url: 'https://bg3.wiki/wiki/Gloves_of_Archery', r: 'u' },
               { url: 'https://bg3.wiki/wiki/Boots_of_Aid_and_Comfort', r: 'u' },
+              { url: 'https://bg3.wiki/wiki/The_Whispering_Promise', r: 'u', alias: 'bless ring', note: 'Sold by Volo if freed'},
             ],
           },
           {
@@ -190,7 +191,8 @@ const DATA = [
             tags: 'fight peace loot',
             loot: [{ url: 'https://bg3.wiki/wiki/Crusher%27s_Ring', r: 'u', alias: 'movement ring' }],
           },
-          { id: 'volo-1', title: 'Free Volo', tags: 'npc peace', subtasks: [{ id: 'volo-eye', title: 'Talk to Volo in camp and get the magic eye', tags: 'buff' }] },
+          { id: 'volo-1', title: 'Free Volo', tags: 'npc peace', subtasks: [{ id: 'volo-eye', title: 'Talk to Volo in camp and get the magic eye', tags: 'buff' }], loot: [
+              { url: 'https://bg3.wiki/wiki/The_Whispering_Promise', r: 'u', alias: 'bless ring'},]},
           { id: 'owlbear-cub', title: 'Free Owlbear cub', tags: 'npc peace', requires: ['owlbear'] },
           { id: 'roah', title: 'Meet Roah Moonglow and check out her stock', tags: 'shop', loot: [{ url: 'https://bg3.wiki/wiki/Bow_of_Awareness', r: 'u' }] },
           { id: 'branded', title: 'Get branded by Absolute', tags: 'buff' },
