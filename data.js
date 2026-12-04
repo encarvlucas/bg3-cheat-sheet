@@ -51,7 +51,10 @@ const DATA = [
             id: 'church',
             title: 'Handle bandits at the church',
             tags: 'fight peace',
-            subtasks: [{ id: 'withers', title: 'Explore abandoned church and free Withers', tags: 'fight npc' }],
+            subtasks: [
+              { id: 'withers', title: 'Explore abandoned church and free Withers', tags: 'fight npc' },
+              { id: 'church-loot', title: 'Find the 2 Soul Coins in sarcophagus', tags: 'loot' },
+            ],
           },
           {
             id: 'guidance',
