@@ -53,7 +53,7 @@ const DATA = [
             tags: 'fight peace',
             subtasks: [
               { id: 'withers', title: 'Explore abandoned church and free Withers', tags: 'fight npc' },
-              { id: 'church-loot', title: 'Find the 2 Soul Coins in sarcophagus', tags: 'loot' },
+              { id: 'church-loot', title: 'Find the 3 Soul Coins in sarcophagus', tags: 'loot', tooltip: 'One is in the trapped sarcophagus room, another is in the room next to Withers, and the last is in Withers sarcophagus' },
             ],
           },
           {
