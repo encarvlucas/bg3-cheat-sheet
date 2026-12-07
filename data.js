@@ -53,7 +53,13 @@ const DATA = [
             tags: 'fight peace',
             subtasks: [
               { id: 'withers', title: 'Explore abandoned church and free Withers', tags: 'fight npc' },
-              { id: 'church-loot', title: 'Find the 3 Soul Coins in sarcophagus', tags: 'loot', tooltip: 'One is in the trapped sarcophagus room, another is in the room next to Withers, and the last is in Withers sarcophagus' },
+              {
+                id: 'church-loot',
+                title: 'Find the 3 Soul Coins in sarcophagus',
+                tags: 'loot',
+                loot: [{ url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins' }],
+                tooltip: 'One is in the trapped sarcophagus room, another is in the room next to Withers, and the last is in Withers sarcophagus',
+              },
             ],
           },
           {
@@ -83,7 +89,12 @@ const DATA = [
               },
             ],
           },
-          { id: 'tief-assassin', title: 'Save tiefling from assassination, get her Soul Coin', tags: 'fight' },
+          {
+            id: 'tief-assassin',
+            title: 'Save Nadira, the tiefling, from an assassination attempt',
+            tags: 'fight',
+            loot: [{ url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins' }],
+          },
           { id: 'wyll', title: 'Recruit Wyll', tags: 'companion' },
           { id: 'arabella', title: 'Save Arabella', tags: 'npc peace' },
           { id: 'harpies', title: 'Rescue Mirkon from Harpies, then talk to Mol', tags: 'fight' },
@@ -137,6 +148,12 @@ const DATA = [
               { id: 'spiders', title: 'Fight phase spiders under the well and grab Amethyst', tags: 'boss loot' },
               { id: 'thay', title: 'Unlock Necromancy of Thay', tags: 'buff' },
             ],
+          },
+          {
+            id: 'village-forge',
+            title: 'Forge the Sussur Bark blade on the hidden forge in one of the basements',
+            tags: 'peace',
+            loot: [{ url: 'https://bg3.wiki/wiki/Infernal_Iron', r: 'c' }],
           },
           { id: 'barn-couple', title: "Find 'couple' copulating in barn", tags: 'fight' },
         ],
@@ -220,6 +237,7 @@ const DATA = [
                 loot: [
                   { url: 'https://bg3.wiki/wiki/Gloves_of_the_Growling_Underdog', r: 'u' },
                   { url: 'https://bg3.wiki/wiki/Amulet_of_Sel%C3%BBne%27s_Chosen', r: 'u', alias: 'selune' },
+                  { url: 'https://bg3.wiki/wiki/Infernal_Iron', r: 'c' },
                 ],
               },
               {
@@ -245,7 +263,10 @@ const DATA = [
             id: 'paladins-tyr',
             title: 'Fight Paladins of Tyr',
             tags: 'boss companion loot',
-            subtasks: [{ id: 'paladins-tyr-loot', title: 'Loot their Soul Coin and cellar', tags: 'loot' }],
+            loot: [
+              { url: 'https://bg3.wiki/wiki/Sword_of_Justice', r: 'u' },
+              { url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins', note: 'Loot them their Soul Coin on the balcony' },
+            ],
           },
           { id: 'gnolls-1', title: 'Fight Gnolls near bridge', tags: 'fight' },
           {
@@ -260,7 +281,10 @@ const DATA = [
             title: 'Check out Zhentarim hideout',
             tags: 'shop',
             requires: 'gnolls-2',
-            loot: [{ url: 'https://bg3.wiki/wiki/Titanstring_Bow', r: 'r', note: 'Can only be sold if you return the strongbox UNOPENED' }],
+            loot: [
+              { url: 'https://bg3.wiki/wiki/Titanstring_Bow', r: 'r', note: 'Can only be sold if you return the strongbox UNOPENED' },
+              { url: 'https://bg3.wiki/wiki/Infernal_Iron', r: 'c', note: 'Inside a trapped chest, in a locked room' },
+            ],
             subtasks: [{ id: 'oskar', title: 'Free Oskar Fevras (artist prisoner)', tags: 'peace' }],
           },
           { id: 'gith-dragon', title: 'Handle Gith and go to mountain pass', tags: 'quest boss peace companion' },
@@ -384,6 +408,12 @@ const DATA = [
                 loot: [{ url: 'https://bg3.wiki/wiki/Armour_of_Uninhibited_Kushigo', r: 'u' }],
               },
             ],
+          },
+          {
+            id: 'kith',
+            title: 'Talk to Stonemason Kith',
+            tags: 'loot',
+            loot: [{ url: 'https://bg3.wiki/wiki/Infernal_Iron', r: 'c', note: 'Sold or given free as a reward' }],
           },
           { id: 'philomeen', title: 'Find Philomeen and get her explosive', tags: 'loot peace' },
           { id: 'forge-mimics', title: 'Fight forge Mimics', tags: 'fight loot', loot: [{ url: 'https://bg3.wiki/wiki/Wondrous_Gloves', r: 'r', alias: 'bardic +1ac' }] },
@@ -614,7 +644,12 @@ const DATA = [
         subact: 'moonrise',
         name: 'Reithwin Town',
         items: [
-          { id: 'masons-guild', title: "Fight shadows in basement of Mason's Guild", tags: 'fight loot' },
+          {
+            id: 'masons-guild',
+            title: "Fight shadows in basement of Mason's Guild",
+            tags: 'fight loot',
+            loot: [{ url: 'https://bg3.wiki/wiki/Infernal_Iron', r: 'c', note: 'Found outside, not in the basement' }],
+          },
           {
             id: 'town-center',
             title: 'Fight shadows and cursed harpers at the center of town',
@@ -649,7 +684,14 @@ const DATA = [
             id: 'tollhouse',
             title: 'Handle Gerringothe Thorm at the Tollhouse',
             tags: 'boss peace loot',
-            subtasks: [{ id: 'tollhouse-basement', title: 'Loot Tollhouse basement', tags: 'loot' }],
+            subtasks: [
+              {
+                id: 'tollhouse-basement',
+                title: 'Loot Tollhouse basement',
+                tags: 'loot',
+                loot: [{ url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins', note: 'Behind a secret wall' }],
+              },
+            ],
           },
           {
             id: 'waning-moon',
@@ -679,7 +721,15 @@ const DATA = [
               { url: 'https://bg3.wiki/wiki/Drakethroat_Glaive', r: 'r', note: 'Sold by Roah' },
               { url: 'https://bg3.wiki/wiki/Gloves_of_Crushing', r: 'r', note: 'Sold by Roah' },
             ],
-            subtasks: [{ id: 'lann-tarv', title: 'Get 3 Soul Coins from Lann Tarv, gifted to Karlach', tags: 'loot', requires: 'karlach' }],
+            subtasks: [
+              {
+                id: 'lann-tarv',
+                title: 'Get 3 Soul Coins from Lann Tarv, gifted to Karlach',
+                tags: 'loot',
+                requires: 'karlach',
+                loot: [{ url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins' }],
+              },
+            ],
           },
           { id: 'barnabus', title: 'Visit the kitchen and handle help/hinder the Gnoll situation', tags: 'fight peace' },
           {
@@ -744,7 +794,10 @@ const DATA = [
             id: 'balthazar',
             title: "Visit Balthazar's hiding spot",
             tags: 'loot',
-            loot: [{ url: 'https://bg3.wiki/wiki/Callous_Glow_Ring', r: 'u', note: 'Found in the vault room nearby' }],
+            loot: [
+              { url: 'https://bg3.wiki/wiki/Callous_Glow_Ring', r: 'u', note: 'Found in the vault room nearby' },
+              { url: 'https://bg3.wiki/wiki/Infernal_Iron', r: 'c', note: 'Found in the vault room nearby' },
+            ],
             subtasks: [
               { id: 'balthazar-brother', title: 'Get support from Balthazar', tags: 'peace' },
               { id: 'balthazar-fight', title: 'Kill Balthazar in his chamber or in the Shadowfell', tags: 'quest boss' },
@@ -770,7 +823,11 @@ const DATA = [
             id: 'yurgir',
             title: 'Talk to or fight Yurgir, the Orthon, in the throne room',
             tags: 'boss peace',
-            subtasks: [{ id: 'justiciar', title: 'Kill last Justiciar in the basement', tags: 'fight peace' }],
+            subtasks: [{ id: 'justiciar', title: 'Kill last Justiciar in the basement', tags: 'fight peace loot' }],
+            loot: [
+              { url: 'https://bg3.wiki/wiki/Dark_Justiciar_Gauntlets_(Uncommon)', r: 'u', note: 'Found near hoarding Meregon' },
+              { url: 'https://bg3.wiki/wiki/Infernal_Iron', r: 'c', note: 'Dropped when defeated' },
+            ],
           },
           { id: 'nightsong', title: 'Kill or free the Nightsong', tags: 'quest companion' },
         ],
@@ -1063,6 +1120,24 @@ const DATA = [
               { url: 'https://bg3.wiki/wiki/Boots_of_Persistence', r: 'v' },
             ],
           },
+          {
+            id: 'nortale',
+            title: "Visit the Nortale's Hostel and steal Goris' treasure",
+            tags: 'loot',
+            loot: [
+              { url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins' },
+              { url: 'https://bg3.wiki/wiki/Terazul', r: 'c', alias: 'haste' },
+            ],
+          },
+          {
+            id: 'peartree',
+            title: 'Loot the Peartree House',
+            tags: 'loot',
+            loot: [
+              { url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins', note: 'Inside the mailbox in the entrance' },
+              { url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins', note: 'Inside a strongbox in the basement' },
+            ],
+          },
           { id: 'gazette', title: 'Stop the press from printing lies about you', tags: 'fight peace' },
           {
             id: 'helsik',
@@ -1315,7 +1390,11 @@ const DATA = [
                 id: 'carrion',
                 title: 'Talk to Mystic Carrion for a solution to the haunting problem',
                 tags: 'shop',
-                loot: [{ url: 'https://bg3.wiki/wiki/Staff_of_Cherished_Necromancy', r: 'v', note: 'Dropped by Mystic Carrion on death' }],
+                loot: [
+                  { url: 'https://bg3.wiki/wiki/Staff_of_Cherished_Necromancy', r: 'v', note: 'Dropped by Mystic Carrion on death' },
+                  { url: 'https://bg3.wiki/wiki/Soul_Coin', r: 'c', alias: 'soulcoins', note: 'On a table, inside a pile of viscera' },
+                  { url: 'https://bg3.wiki/wiki/Terazul', r: 'c', alias: 'haste', note: 'On a pile of viscera in the first floor' },
+                ],
                 subtasks: [
                   { id: 'carrion-quest', title: 'Return Thrumbo to Mystic Carrion', tags: 'peace' },
                   { id: 'carrion-fight', title: 'Kill Mystic Carrion and get the torch', tags: 'boss', requires: 'carrion-organ' },
