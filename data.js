@@ -34,7 +34,7 @@ const DATA = [
         items: [
           { id: 'sh', title: 'Free Shadowheart', tags: 'companion' },
           { id: 'us-1', title: 'Free Us, the intellect devourer', tags: 'npc' },
-          { id: 'fire-sword', title: 'Kill or make the cambion drop his fire sword', tags: 'loot', loot: [{ url: 'https://bg3.wiki/wiki/Everburn_Blade', r: 'u' }] },
+          { id: 'fire-sword', title: 'Kill or make Commander Zhalk drop his fire sword', tags: 'fight loot', loot: [{ url: 'https://bg3.wiki/wiki/Everburn_Blade', r: 'u' }] },
         ],
       },
       {
@@ -101,7 +101,7 @@ const DATA = [
           {
             id: 'kagha',
             title: 'Handle Kagha situation (shadow Druids)',
-            tags: 'fight loot',
+            tags: 'boss loot',
             requires: 'mud-mephit',
             loot: [{ url: 'https://bg3.wiki/wiki/Broodmother%27s_Revenge', r: 'u', note: 'Must kill Kagha to get it', alias: 'poison amulet' }],
           },
@@ -136,7 +136,7 @@ const DATA = [
           {
             id: 'ogres',
             title: 'Talk to Ogres and fight them or get their support',
-            tags: 'boss peace loot',
+            tags: 'fight peace loot',
             loot: [{ url: 'https://bg3.wiki/wiki/Warped_Headband_of_Intellect', r: 'u' }],
           },
           {
@@ -221,6 +221,7 @@ const DATA = [
           { id: 'owlbear-cub', title: 'Free Owlbear cub', tags: 'npc peace', requires: ['owlbear'] },
           { id: 'roah', title: 'Meet Roah Moonglow and check out her stock', tags: 'shop', loot: [{ url: 'https://bg3.wiki/wiki/Bow_of_Awareness', r: 'u' }] },
           { id: 'branded', title: 'Get branded by Absolute', tags: 'buff' },
+          { id: 'selune-temple-passage', title: "Go through Priestess Gut's room to the secret passage to the Underdark", tags: 'quest fight peace' },
           { id: 'abdirak', title: "Get Loviatar's blessing from Abdirak", tags: 'buff' },
           { id: 'tortured-prisoner', title: 'Free/kill tortured prisoner', tags: 'fight peace' },
           {
@@ -251,7 +252,6 @@ const DATA = [
               { id: 'camp-fight', title: 'Kill all goblins in the camp', tags: 'fight' },
             ],
           },
-          { id: 'selune-temple-passage', title: "Go through Priestess Gut's room to the secret passage to the Underdark", tags: 'quest fight peace' },
         ],
       },
       {
@@ -273,7 +273,7 @@ const DATA = [
             id: 'gnolls-2',
             title: 'Fight Gnolls near cave and save Zhentarim',
             tags: 'boss loot',
-            subtasks: [{ id: 'strongbox', title: 'Steal Iron Flask from Zhentarim', tags: 'peace' }],
+            subtasks: [{ id: 'strongbox', title: 'Steal Iron Flask from Zhentarim', tags: 'peace', tooltip: 'If you return the flask you can only get it in Act 3' }],
           },
           { id: 'fire', title: 'Rescue Commander Florrick', tags: 'npc' },
           {
@@ -309,7 +309,7 @@ const DATA = [
                   {
                     id: 'glut-revenge',
                     title: 'Kill Sovereign Spaw or Glut',
-                    tags: 'fight',
+                    tags: 'boss',
                     loot: [{ url: 'https://bg3.wiki/wiki/Winter%27s_Clutches', r: 'u', note: 'Only rewarded if killing Spaw' }],
                   },
                 ],
@@ -468,7 +468,7 @@ const DATA = [
             ],
             subtasks: [{ id: 'esther-egg', title: 'Give the Githyanki/Owlbear egg to Esther', tags: 'npc', requires: 'gith-egg owlbear' }],
           },
-          { id: 'mountain-undead', title: 'Fight undead guarding the mountain pass', tags: 'quest boss' },
+          { id: 'mountain-undead', title: 'Fight undead guarding the mountain pass', tags: 'quest fight' },
           { id: 'gremishkas', title: 'Fight Gremishkas', tags: 'fight' },
           { id: 'kobolds', title: 'Fight drunken Kobolds', tags: 'fight loot' },
           {
@@ -573,7 +573,7 @@ const DATA = [
           { id: 'save-rolan', title: 'Save Rolan from the shadows', tags: 'fight npc', requires: 'rolan' },
           {
             id: 'lantern',
-            title: 'Ambush patrolling cultists/harpers and steal their lantern',
+            title: "Ambush patrolling cultists/harpers and steal the lantern from Kar'niss, the drider",
             tags: 'boss loot',
             subtasks: [{ id: 'dolly', title: 'Free Dolly Dolly Dolly', tags: 'buff' }],
           },
@@ -699,6 +699,11 @@ const DATA = [
             tags: 'boss peace loot',
             subtasks: [{ id: 'madeline-book', title: "Find Madeline's journal", tags: 'loot' }],
           },
+          {
+            id: 'githyanki-ambush',
+            title: "Fight off the Githyanki ambush in the way to Baldur's Gate",
+            tags: 'boss',
+          },
         ],
       },
       {
@@ -773,12 +778,6 @@ const DATA = [
               { id: 'oubliette', title: 'Fight horrors in the flesh hole at the back of the prison', tags: 'fight loot' },
             ],
           },
-          {
-            id: 'siege',
-            title: 'Siege Moonrise Towers',
-            tags: 'fight',
-            subtasks: [{ id: 'ketheric-1', title: 'Defeat Ketheric Thorm and enter the hole', tags: 'quest boss' }],
-          },
         ],
       },
       // -------------------------- Gauntlet of Shar/ Mind Flayer Colony ------------------------------
@@ -830,6 +829,12 @@ const DATA = [
             ],
           },
           { id: 'nightsong', title: 'Kill or free the Nightsong', tags: 'quest companion' },
+          {
+            id: 'siege',
+            title: 'Siege Moonrise Towers',
+            tags: 'boss',
+            subtasks: [{ id: 'ketheric-1', title: 'Defeat Ketheric Thorm and enter the hole', tags: 'quest boss' }],
+          },
         ],
       },
       {
@@ -863,6 +868,12 @@ const DATA = [
               { url: 'https://bg3.wiki/wiki/Ketheric%27s_Shield', r: 'r' },
             ],
           },
+          {
+            id: 'act-3-prologue',
+            title: "Fight off Prince Orpheus' guards and save The Emperor",
+            tags: 'boss loot',
+            loot: [{ url: 'https://bg3.wiki/wiki/Boots_of_Uninhibited_Kushigo', r: 'r', note: 'Looted from one of the guards inside the Prism' }],
+          },
         ],
       },
     ],
@@ -876,12 +887,6 @@ const DATA = [
         subact: 'wyrm-crossing',
         name: 'Rivington',
         items: [
-          {
-            id: 'act-3-prologue',
-            title: "Fight off Prince Orpheus' guards and save The Emperor",
-            tags: 'fight loot',
-            loot: [{ url: 'https://bg3.wiki/wiki/Boots_of_Uninhibited_Kushigo', r: 'r', note: 'Looted from one of the guards inside the Prism' }],
-          },
           { id: 'barn', title: 'Investigate Requisitioned Barn donations', tags: 'loot' },
           { id: 'sharran-shop', title: 'Check out Ferg Drogher stock', tags: 'shop', loot: [{ url: 'https://bg3.wiki/wiki/Hellrider_Longbow', r: 'u' }] },
           { id: 'strange-ox', title: 'Help out Strange Ox', tags: 'npc' },
@@ -1053,7 +1058,7 @@ const DATA = [
             title: 'Visit Elfsong and get an accommodation',
             tags: 'shop',
             subtasks: [
-              { id: 'emperor', title: "Visit Emperor's hideout and grab his things", tags: 'fight loot' },
+              { id: 'emperor', title: "Visit Emperor's hideout, fight off the githyanki squad and grab his things", tags: 'boss loot' },
               {
                 id: 'devella',
                 title: 'Meet with Devella and continue the murder investigation',
@@ -1280,7 +1285,7 @@ const DATA = [
             id: 'brilliance',
             title: 'Visit the Society of Brilliance headquarters',
             tags: 'shop',
-            subtasks: [{ id: 'ptaris', title: 'Fight or calm down Ptaris', tags: 'fight peace', requires: 'esther-egg' }],
+            subtasks: [{ id: 'ptaris', title: 'Fight or calm down Ptaris', tags: 'boss peace', requires: 'esther-egg' }],
           },
           {
             id: 'castle',
@@ -1437,7 +1442,7 @@ const DATA = [
             id: 'nine-fingers',
             title: 'Meet Nine-Fingers and get her support',
             tags: 'npc',
-            subtasks: [{ id: 'criminal-war', title: 'Assist the Guild in their fight against the stone lord thugs', tags: 'fight npc', requires: 'minsc' }],
+            subtasks: [{ id: 'criminal-war', title: 'Assist the Guild in their fight against the Zhentarim or betray her and side with Roah', tags: 'fight npc', tooltip: 'Roah Moonglow must be alive to side with the Zhentarim', requires: 'minsc' }],
           },
           { id: 'arabella-3', title: 'Find Arabella', tags: 'npc', requires: 'arabella-2' },
           { id: 'aelis', title: 'Meet the underground mad sorcerer', tags: 'fight peace' },
