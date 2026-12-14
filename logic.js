@@ -67,6 +67,27 @@ const CHEST =
 // Star icon for the wishlist button (filled through CSS when pressed)
 const STAR =
   '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>'
+// Bookmark icon for the "add to next steps" button (filled through CSS when pressed)
+const PIN =
+  '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'
+// Small icons for the Next steps panel: swap side, move up / down, remove, drag grip
+const SWAP =
+  '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"/></svg>'
+const UP =
+  '<svg viewBox="0 0 24 24" width=".9em" height=".9em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>'
+const DOWN =
+  '<svg viewBox="0 0 24 24" width=".9em" height=".9em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+const CLOSE =
+  '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+// Thumbtack (pin / unpin) and up-down arrows (top / bottom) for the Next steps header
+const TACK =
+  '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-.8 6.2L17 12v2H7v-2l2.8-2.8z"/><path d="M12 14v7"/></svg>'
+const VSWAP =
+  '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l4-4 4 4M8 17l4 4 4-4M12 3v18"/></svg>'
+const RESIZE =
+  '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M14 4L4 14M14 9l-5 5"/></svg>'
+const GRIP =
+  '<svg viewBox="0 0 24 24" width="1em" height="1.2em" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>'
 // Make sure every task id is unique: a duplicate gets '_' appended until it is free
 const seen = {}
 const uniq = (k) => {
@@ -320,7 +341,14 @@ if (!S || !S.profiles) S = { cur: 'Default', profiles: {} }
 //   skip: task id -> 1 when skipped (uncompletable); skipped tasks are left out of the counts
 //   lact / lsub: act index and subact id selected on the Loot tab ('' = all)
 //   wish: loot url -> 1 when that item is wishlisted (a preference, so it survives 'Reset this profile')
-const blank = () => ({ done: {}, skip: {}, col: {}, hideDone: false, off: {}, or: false, tab: 0, sub: {}, lact: '', lsub: '', wish: {} })
+//   next: ordered array of task ids shown in the floating "Next steps" panel (survives 'Reset this profile')
+//   nextSide: 'left' | 'right', which edge the panel floats at      
+//   nextCol: true when the panel is collapsed
+//   nextPin: true = docked to the screen edge (the page makes room), false = hovering over the page and draggable
+//   nextV: 'top' | 'bottom' edge ('' = automatic: top on desktop, bottom on phones)
+//   nextW / nextH: panel size in px chosen with the resize grabber (0 = automatic)
+//   nextPos: { x, y } in px where the unpinned panel was dragged to (null = at its edge)
+const blank = () => ({ done: {}, skip: {}, col: {}, hideDone: false, off: {}, or: false, tab: 0, sub: {}, lact: '', lsub: '', wish: {}, next: [], nextSide: 'right', nextCol: false, nextPin: true, nextV: '', nextW: 0, nextH: 0, nextPos: null })
 // Current profile (missing fields are filled in from blank(), so old saves keep working)
 const P = () => (S.profiles[S.cur] = Object.assign(blank(), S.profiles[S.cur]))
 // Persist state; ignore errors (e.g. storage blocked in private mode)
@@ -426,6 +454,136 @@ function lootView(p, q) {
   return { body, filters, n, d }
 }
 
+// ---------- Next steps panel ----------
+// Floating, ordered list of tracked tasks. Hidden while empty. Clicking a title jumps to the task.
+// Order is changed with the arrow buttons (touch / keyboard) or by dragging the grip (mouse).
+const phoneMQ = matchMedia('(max-width: 820px)')
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi))
+// Where the unpinned panel should be drawn: its saved spot, kept on screen (the saved value itself is left alone,
+// so a small window does not permanently move it). Returns null when the panel sits at its edge.
+function freePos(p, el) {
+  const s = p.nextPos
+  if (p.nextPin !== false || !s || !Number.isFinite(s.x) || !Number.isFinite(s.y)) return null
+  const vw = document.documentElement.clientWidth,
+    vh = document.documentElement.clientHeight
+  return { x: clamp(s.x, 0, Math.max(0, vw - el.offsetWidth)), y: clamp(s.y, 0, Math.max(0, vh - el.offsetHeight)) }
+}
+// Place the panel at its dragged spot or back at its edge, and say which corner holds the resize grabber
+function applyNextPos() {
+  const el = $('next'),
+    pos = freePos(P(), el)
+  el.classList.toggle('free', !!pos)
+  if (pos) Object.assign(el.style, { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' })
+  else Object.assign(el.style, { left: '', top: '', right: '', bottom: '' })
+  // The grabber sits away from the anchored edges (bottom-right once the panel has been dragged free)
+  el.dataset.c = pos ? 'br' : (el.classList.contains('b') ? 't' : 'b') + (el.classList.contains('r') ? 'l' : 'r')
+}
+function applyNextSize() {
+  const el = $('next'),
+    p = P(),
+    w = +p.nextW || 0,
+    h = +p.nextH || 0,
+    sized = !!h && !p.nextCol // a collapsed panel always shrinks to its header
+  el.style.width = w ? w + 'px' : ''
+  el.style.height = sized ? h + 'px' : ''
+  el.classList.toggle('sized', sized)
+  // The page makes room beside a wide panel using this width (see the CSS)
+  document.documentElement.style.setProperty('--nxw', (w || 280) + 'px')
+  applyNextPos()
+}
+function renderNext(p) {
+  const el = $('next')
+  p.next = p.next.filter((k) => BY[k]) // forget ids that no longer exist in the data
+  const on = p.next.length > 0,
+    side = p.nextSide == 'left' ? 'l' : 'r',
+    edge = p.nextV || (phoneMQ.matches ? 'bottom' : 'top'),
+    pinned = p.nextPin !== false,
+    col = !!p.nextCol
+  el.hidden = !on
+  el.className = side + ' ' + (edge == 'bottom' ? 'b' : 't') + (pinned ? '' : ' hov')
+  applyNextSize()
+  // Wide-but-not-huge screens shift the page over to make room (see the CSS), unless the panel is collapsed or hovering
+  document.body.classList.toggle('nx-l', on && pinned && side == 'l' && !col)
+  document.body.classList.toggle('nx-r', on && pinned && side == 'r' && !col)
+  if (!on) {
+    el.innerHTML = ''
+    return
+  }
+  const keep = el.querySelector('ol')?.scrollTop || 0
+  const last = p.next.length - 1
+  const items = p.next
+    .map((k, i) => {
+      const { n, ar, act } = BY[k],
+        e = esc(k),
+        st = p.done[k] ? 'nd' : p.skip[k] ? 'ns' : ''
+      return `<li class="${st}" data-nk="${e}">
+    <span class="ng" draggable="true" data-ndrag="${e}" title="Drag to reorder" aria-hidden="true">${GRIP}</span>
+    <span class="nn" aria-hidden="true">${i + 1}</span>
+    <a href="#" class="nt" data-goto="${e}" title="Show task"><b>${esc(plain(n.t))}</b><small>${esc(ACTS[act].name)} · ${esc(ar.name)}</small></a>
+    <span class="nxc"><button type="button" class="nxm" data-nup="${e}" title="Move up" aria-label="Move up" ${i == 0 ? 'disabled' : ''}>${UP}</button><button type="button" class="nxm" data-ndown="${e}" title="Move down" aria-label="Move down" ${i == last ? 'disabled' : ''}>${DOWN}</button></span>
+    <button type="button" class="nxb nxrm" data-nrm="${e}" title="Remove from next steps" aria-label="Remove from next steps">${CLOSE}</button></li>`
+    })
+    .join('')
+  const to = p.nextSide == 'left' ? 'right' : 'left'
+  el.innerHTML =
+    `<div class="nxh"><h2>Next steps</h2><b>${p.next.length}</b>
+    <button type="button" class="nxb" data-npin="1" aria-pressed="${pinned}" title="${pinned ? 'Unpin: let it hover and drag it anywhere' : 'Pin to the screen edge'}" aria-label="${pinned ? 'Unpin panel' : 'Pin panel to the screen edge'}">${TACK}</button>
+    <button type="button" class="nxb" data-nside="1" title="Move panel to the ${to}" aria-label="Move panel to the ${to}">${SWAP}</button>
+    <button type="button" class="nxb" data-nv="1" title="Move panel to the ${edge == 'bottom' ? 'top' : 'bottom'}" aria-label="Move panel to the ${edge == 'bottom' ? 'top' : 'bottom'}">${VSWAP}</button>
+    <button type="button" class="nxb glyph" data-ncol="1" aria-expanded="${!col}" title="${col ? 'Expand' : 'Collapse'}" aria-label="${col ? 'Expand' : 'Collapse'} next steps">${col ? '▸' : '▾'}</button></div>` +
+    (col ? '' : `<ol>${items}</ol><div class="rz" data-nresize="1" title="Drag to resize (double-click to reset)" aria-hidden="true">${RESIZE}</div>`)
+  const ol = el.querySelector('ol')
+  if (ol) ol.scrollTop = keep
+  applyNextPos()
+}
+
+// Clicks on the pin buttons and inside the panel. Returns undefined when the click is not ours,
+// otherwise a CSS selector for the element to focus after the redraw ('' for none).
+function nextClick(d, p) {
+  let el
+  if ((el = d('data-next'))) {
+    const k = el.dataset.next,
+      i = p.next.indexOf(k)
+    if (i < 0) p.next.push(k)
+    else p.next.splice(i, 1)
+    return ''
+  }
+  if ((el = d('data-nrm'))) {
+    p.next = p.next.filter((k) => k != el.dataset.nrm)
+    return ''
+  }
+  if ((el = d('data-nup') || d('data-ndown'))) {
+    const up = el.dataset.nup != null,
+      k = el.dataset.nup ?? el.dataset.ndown,
+      i = p.next.indexOf(k),
+      j = up ? i - 1 : i + 1
+    if (i >= 0 && j >= 0 && j < p.next.length) [p.next[i], p.next[j]] = [p.next[j], p.next[i]]
+    // Keep keyboard focus on the moved item's arrow (or the other arrow when it reached an end)
+    const sel = (a) => `[data-${a}="${CSS.escape(k)}"]:not(:disabled)`
+    return sel(up ? 'nup' : 'ndown') + ',' + sel(up ? 'ndown' : 'nup')
+  }
+  // Pinning, or picking a different edge, sends the panel back to its edge position
+  if (d('data-npin')) {
+    p.nextPin = p.nextPin === false
+    p.nextPos = null
+    return ''
+  }
+  if (d('data-nside')) {
+    p.nextSide = p.nextSide == 'left' ? 'right' : 'left'
+    p.nextPos = null
+    return ''
+  }
+  if (d('data-nv')) {
+    p.nextV = (p.nextV || (phoneMQ.matches ? 'bottom' : 'top')) == 'top' ? 'bottom' : 'top'
+    p.nextPos = null
+    return ''
+  }
+  if (d('data-ncol')) {
+    p.nextCol = !p.nextCol
+    return ''
+  }
+}
+
 // Re-draw the whole page from the current state. Called after every change.
 function render() {
   hideTip()
@@ -476,6 +634,7 @@ function render() {
     ${it.g.map((t) => `<em class="tag tg ${esc(t)}">${esc(TAGS[t] || t)}</em>`).join('')}</label>
     ${it.tip ? `<button type="button" class="tipbtn" data-tip="${esc(it.tip)}" aria-label="${esc(it.tip)}">ⓘ</button>` : ''}
     ${it.loot.length ? `<button type="button" class="lootbtn" data-loot="${esc(it.k)}" aria-label="Notable items (${it.loot.length})">${CHEST}</button>` : ''}
+    <button type="button" class="pin" data-next="${esc(it.k)}" aria-pressed="${p.next.includes(it.k)}" title="${p.next.includes(it.k) ? 'Remove from next steps' : 'Add to next steps'}" aria-label="${p.next.includes(it.k) ? 'Remove from next steps' : 'Add to next steps'}">${PIN}</button>
     <button class="del" data-skip="${esc(it.k)}" aria-pressed="${sk}" title="${sk ? 'Restore task' : 'Skip task (uncompletable)'}" aria-label="${sk ? 'Restore task' : 'Skip task'}">${TRASH}</button></div>${reqs(p, it)}${sub ? `<ul class="sub">${sub}</ul>` : ''}</li>`
       }
       // Skip areas with nothing to show; collapsed areas show only their header (a search forces them open)
@@ -527,6 +686,7 @@ function render() {
   $('app').innerHTML = onOpts ? opts() : body
   $('tot').textContent = alld + '/' + all
   $('pb').style.width = (all ? (100 * alld) / all : 0) + '%'
+  renderNext(p)
 }
 
 // Jump to a task: switch act, expand its area, drop filters that would hide it, then highlight it.
@@ -592,7 +752,7 @@ document.onclick = (e) => {
   if (e.target.closest('a.ln, .tipbtn')) return
   const d = (x) => e.target.closest('[' + x + ']'),
     p = P()
-  let el
+  let el, rf
   // Wishlist star (checked first: it lives inside a card that would otherwise jump to the task)
   if ((el = d('data-wish'))) {
     const u = el.dataset.wish
@@ -601,6 +761,10 @@ document.onclick = (e) => {
   } else if ((el = d('data-goto'))) {
     e.preventDefault()
     return jump(el.dataset.goto)
+  }
+  // Next steps: pin button on tasks and the buttons inside the floating panel
+  else if ((rf = nextClick(d, p)) !== undefined) {
+    // handled by nextClick
   } else if ((el = d('data-tab'))) p.tab = +el.dataset.tab
   else if ((el = d('data-sub'))) p.sub[p.tab] = el.dataset.sub
   // Toggle all tag filters: if every tag is on, turn them all off; otherwise turn them all on
@@ -631,6 +795,115 @@ document.onclick = (e) => {
   else return // not a button we care about
   save()
   render()
+  if (rf) document.querySelector(rf)?.focus()
+}
+
+// Drag and drop reordering in the Next steps panel (grip = drag source, any row = drop target)
+{
+  const nx = $('next')
+  let dragK = null
+  const clearMarks = () => nx.querySelectorAll('.ov-a, .ov-b, .dragging').forEach((x) => x.classList.remove('ov-a', 'ov-b', 'dragging'))
+  nx.addEventListener('dragstart', (e) => {
+    const g = e.target.closest?.('[data-ndrag]')
+    if (!g) return
+    dragK = g.dataset.ndrag
+    const li = g.closest('li')
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', dragK)
+    e.dataTransfer.setDragImage(li, 16, 16)
+    setTimeout(() => li.classList.add('dragging'), 0)
+  })
+  nx.addEventListener('dragover', (e) => {
+    const li = e.target.closest?.('li[data-nk]')
+    if (dragK == null || !li) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    const r = li.getBoundingClientRect(),
+      after = e.clientY > r.top + r.height / 2
+    nx.querySelectorAll('.ov-a, .ov-b').forEach((x) => x.classList.remove('ov-a', 'ov-b'))
+    if (li.dataset.nk != dragK) li.classList.add(after ? 'ov-a' : 'ov-b')
+  })
+  nx.addEventListener('drop', (e) => {
+    const li = e.target.closest?.('li[data-nk]'),
+      k = dragK
+    dragK = null
+    if (k == null || !li || li.dataset.nk == k) return clearMarks()
+    e.preventDefault()
+    const p = P(),
+      after = li.classList.contains('ov-a')
+    p.next.splice(p.next.indexOf(k), 1)
+    p.next.splice(p.next.indexOf(li.dataset.nk) + (after ? 1 : 0), 0, k)
+    save()
+    render()
+  })
+  document.addEventListener('dragend', () => {
+    dragK = null
+    clearMarks()
+  })
+}
+
+// Resize grabber and, while unpinned, dragging by the header.
+// The grabber sits in the corner away from the anchored edges (nx.dataset.c), so the drag direction is flipped to match.
+{
+  const nx = $('next')
+  // Shared pointer-drag plumbing: calls move(ev) until the pointer is released
+  const track = (el, e, move) => {
+    e.preventDefault()
+    el.setPointerCapture?.(e.pointerId)
+    document.body.classList.add('nx-drag')
+    const end = () => {
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', end)
+      el.removeEventListener('pointercancel', end)
+      document.body.classList.remove('nx-drag')
+      save() // size / position are part of the profile
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', end)
+    el.addEventListener('pointercancel', end)
+  }
+  nx.addEventListener('pointerdown', (e) => {
+    if (e.button) return
+    const g = e.target.closest?.('[data-nresize]')
+    if (g) {
+      const r = nx.getBoundingClientRect(),
+        free = nx.classList.contains('free'),
+        sx = nx.dataset.c[1] == 'r' ? 1 : -1, // grabber on the right: dragging right widens
+        sy = nx.dataset.c[0] == 'b' ? 1 : -1, // grabber at the bottom: dragging down heightens
+        vw = document.documentElement.clientWidth,
+        vh = document.documentElement.clientHeight,
+        gap = phoneMQ.matches ? 20 : 28 // sideways distance kept to the screen edge
+      return track(g, e, (ev) => {
+        const p = P()
+        p.nextW = Math.round(clamp(r.width + sx * (ev.clientX - e.clientX), 260, free ? vw - r.left : Math.min(640, vw - gap)))
+        p.nextH = Math.round(clamp(r.height + sy * (ev.clientY - e.clientY), 120, free ? vh - r.top : vh - (phoneMQ.matches ? 20 : 32)))
+        applyNextSize()
+      })
+    }
+    // Header = drag handle, but only while the panel is unpinned (hovering)
+    const hd = e.target.closest?.('.nxh')
+    if (!hd || e.target.closest('button') || P().nextPin !== false) return
+    const r = nx.getBoundingClientRect()
+    // P() hands out a fresh profile object each call, so it is called again wherever the profile is changed
+    P().nextPos = { x: r.left, y: r.top }
+    applyNextPos()
+    track(hd, e, (ev) => {
+      // Stored already kept on screen (using the panel's current size)
+      P().nextPos = { x: r.left + ev.clientX - e.clientX, y: r.top + ev.clientY - e.clientY }
+      P().nextPos = freePos(P(), nx)
+      applyNextPos()
+    })
+  })
+  // Double-click the grabber to go back to the automatic size
+  nx.addEventListener('dblclick', (e) => {
+    if (!e.target.closest?.('[data-nresize]')) return
+    Object.assign(P(), { nextW: 0, nextH: 0 })
+    save()
+    applyNextSize()
+  })
+  // Keep a dragged panel on screen when the window shrinks; the phone breakpoint changes the default edge
+  window.addEventListener('resize', () => nx.hidden || applyNextPos())
+  phoneMQ.addEventListener?.('change', () => render())
 }
 
 // Handler for checkboxes, the profile dropdown and the import file picker
