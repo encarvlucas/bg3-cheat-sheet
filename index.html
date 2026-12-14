@@ -157,6 +157,20 @@
       #tools label {
         margin-left: 10px;
       }
+      #tools .undo {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: 10px;
+      }
+      #tools .undo b {
+        font-weight: 700;
+        color: var(--ac);
+      }
+      #tools .undo:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
       .area {
         background: var(--card);
         border: 1px solid var(--bd);
@@ -1006,6 +1020,7 @@
       <div id="tools">
         <input type="search" id="q" placeholder="Filter points of interest…" />
         <label><input type="checkbox" id="hd" /> Hide completed/skipped</label>
+        <button type="button" id="undo" class="undo" data-undo="1" disabled></button>
         <div id="tags"></div>
       </div>
       <div id="app"></div>

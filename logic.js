@@ -68,6 +68,9 @@ const CHEST =
 const STAR =
   '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>'
 // Bookmark icon for the "add to next steps" button (filled through CSS when pressed)
+// Undo arrow for the toolbar button
+const UNDO =
+  '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'
 const PIN =
   '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'
 // Small icons for the Next steps panel: swap side, move up / down, remove, drag grip
@@ -342,13 +345,33 @@ if (!S || !S.profiles) S = { cur: 'Default', profiles: {} }
 //   lact / lsub: act index and subact id selected on the Loot tab ('' = all)
 //   wish: loot url -> 1 when that item is wishlisted (a preference, so it survives 'Reset this profile')
 //   next: ordered array of task ids shown in the floating "Next steps" panel (survives 'Reset this profile')
-//   nextSide: 'left' | 'right', which edge the panel floats at      
+//   nextSide: 'left' | 'right', which edge the panel floats at
 //   nextCol: true when the panel is collapsed
 //   nextPin: true = docked to the screen edge (the page makes room), false = hovering over the page and draggable
 //   nextV: 'top' | 'bottom' edge ('' = automatic: top on desktop, bottom on phones)
 //   nextW / nextH: panel size in px chosen with the resize grabber (0 = automatic)
 //   nextPos: { x, y } in px where the unpinned panel was dragged to (null = at its edge)
-const blank = () => ({ done: {}, skip: {}, col: {}, hideDone: false, off: {}, or: false, tab: 0, sub: {}, lact: '', lsub: '', wish: {}, next: [], nextSide: 'right', nextCol: false, nextPin: true, nextV: '', nextW: 0, nextH: 0, nextPos: null })
+const blank = () => ({
+  done: {},
+  skip: {},
+  col: {},
+  hideDone: false,
+  off: {},
+  or: false,
+  tab: 0,
+  sub: {},
+  lact: '',
+  lsub: '',
+  wish: {},
+  next: [],
+  nextSide: 'right',
+  nextCol: false,
+  nextPin: true,
+  nextV: '',
+  nextW: 0,
+  nextH: 0,
+  nextPos: null,
+})
 // Current profile (missing fields are filled in from blank(), so old saves keep working)
 const P = () => (S.profiles[S.cur] = Object.assign(blank(), S.profiles[S.cur]))
 // Persist state; ignore errors (e.g. storage blocked in private mode)
@@ -683,10 +706,74 @@ function render() {
     `<button class="chip" data-tag-all="1" title="Toggle all tag filters">${Object.keys(TAGS).every((t) => p.off[t]) ? 'Disable all' : 'Enable all'}</button>` +
     `<button class="mode" role="switch" aria-checked="${!!p.or}" data-mode="1" title="Match tasks with ALL active tags (AND) or ANY of them (OR)"><span class="${p.or ? '' : 'on'}">AND</span><span class="${p.or ? 'on' : ''}">OR</span></button>`
   $('hd').checked = p.hideDone
+  renderUndo(p)
   $('app').innerHTML = onOpts ? opts() : body
   $('tot').textContent = alld + '/' + all
   $('pb').style.width = (all ? (100 * alld) / all : 0) + '%'
   renderNext(p)
+}
+
+// ---------- Undo for checked and skipped tasks ----------
+// Kept in memory only (not in the save file). One entry per user action: checking a task, skipping a task, or a whole
+// "Check all" (which then undoes in one go). Newest last, kept per profile. Each task remembers how it was before
+// (checked / skipped), because skipping clears a checkmark and checking a skipped task restores it.
+const UNDO_MAX = 50
+const undoStack = {}
+// Call before the change is made. type: 'check' (tasks about to be checked) or 'skip' (tasks about to be skipped);
+// tasks that are already in that state are not part of the entry
+function logAction(p, type, keys) {
+  const g = keys.filter((k) => !(type == 'check' ? p.done[k] : p.skip[k])).map((k) => ({ k, a: type, d: !!p.done[k], s: !!p.skip[k] }))
+  if (!g.length) return
+  const st = (undoStack[S.cur] = undoStack[S.cur] || [])
+  st.push(g)
+  if (st.length > UNDO_MAX) st.shift()
+}
+// Entries that still have something to undo (a task changed back by hand, or by a reset, is dropped from its entry)
+const undoable = (p) => (undoStack[S.cur] || []).map((g) => g.filter((e) => (e.a == 'check' ? p.done[e.k] : p.skip[e.k]))).filter((g) => g.length)
+function renderUndo(p) {
+  const u = undoable(p),
+    last = u.length ? u[u.length - 1] : [],
+    b = $('undo')
+  b.disabled = !u.length
+  b.innerHTML = UNDO + ' Undo' + (u.length ? ` <b>${u.length}</b>` : '')
+  b.title =
+    (!u.length
+      ? 'Nothing to undo'
+      : last.length > 1
+        ? `Uncheck the last ${last.length} tasks that were checked together`
+        : last[0].a == 'skip'
+          ? 'Restore the last skipped task'
+          : 'Uncheck the last checked task') + ' (Ctrl+Z)'
+}
+function undoLast() {
+  const p = P(),
+    st = undoStack[S.cur] || []
+  while (st.length) {
+    const g = st.pop().filter((e) => (e.a == 'check' ? p.done[e.k] : p.skip[e.k]))
+    if (!g.length) continue
+    g.forEach((e) => {
+      // Put the task back the way it was before the action
+      if (e.d) p.done[e.k] = 1
+      else delete p.done[e.k]
+      if (e.s) p.skip[e.k] = 1
+      else delete p.skip[e.k]
+    })
+    save()
+    render()
+    if (!flash(g[0].k)) jump(g[0].k) // not on screen (other tab, collapsed area, filtered out): bring it into view
+    return
+  }
+}
+
+// Scroll to a task on screen and highlight it. Returns false when it is not currently shown.
+function flash(k) {
+  const box = [...document.querySelectorAll('input[data-k]')].find((x) => x.dataset.k == k)
+  const li = box && box.closest('li')
+  if (!li) return false
+  li.scrollIntoView({ block: 'center' })
+  li.classList.add('flash')
+  setTimeout(() => li.classList.remove('flash'), 1600)
+  return true
 }
 
 // Jump to a task: switch act, expand its area, drop filters that would hide it, then highlight it.
@@ -704,12 +791,7 @@ function jump(k) {
   if (!vis(p, b.n)) Object.keys(p.off).forEach((t) => b.n.g.includes(t) || delete p.off[t])
   save()
   render()
-  const box = [...document.querySelectorAll('input[data-k]')].find((x) => x.dataset.k == k)
-  const li = box && box.closest('li')
-  if (!li) return
-  li.scrollIntoView({ block: 'center' })
-  li.classList.add('flash')
-  setTimeout(() => li.classList.remove('flash'), 1600)
+  flash(k)
 }
 
 // Handlers for the buttons on the Options tab: add/rename/delete profile, reset, export/import
@@ -779,6 +861,7 @@ document.onclick = (e) => {
     const k = el.dataset.skip
     if (p.skip[k]) delete p.skip[k]
     else {
+      logAction(p, 'skip', [k])
       p.skip[k] = 1
       delete p.done[k]
     }
@@ -786,10 +869,19 @@ document.onclick = (e) => {
   // Check all / Clear: only affects tasks visible under the current tag filters (Check all leaves skipped tasks alone)
   else if ((el = d('data-all') || d('data-none'))) {
     const ar = AREAS.find((x) => x.id == (el.dataset.all || el.dataset.none))
-    ar.list.filter((it) => vis(p, it) && !(el.dataset.all && p.skip[it.k])).forEach((it) => (el.dataset.all ? (p.done[it.k] = 1) : delete p.done[it.k]))
+    const list = ar.list.filter((it) => vis(p, it) && !(el.dataset.all && p.skip[it.k]))
+    if (el.dataset.all)
+      logAction(
+        p,
+        'check',
+        list.map((it) => it.k),
+      )
+    list.forEach((it) => (el.dataset.all ? (p.done[it.k] = 1) : delete p.done[it.k]))
   }
   // Collapse / expand an area
   else if ((el = d('data-col'))) p.col[el.dataset.col] = !p.col[el.dataset.col]
+  // Undo the last check / skip
+  else if (d('data-undo')) return undoLast()
   // Options tab buttons
   else if ((el = d('data-act'))) return act(el.dataset.act)
   else return // not a button we care about
@@ -906,6 +998,17 @@ document.onclick = (e) => {
   phoneMQ.addEventListener?.('change', () => render())
 }
 
+// Ctrl+Z (Cmd+Z on a Mac) = Undo button. Left alone in text fields (native text undo), on the Options tab
+// (where the button is hidden) and when there is nothing to undo.
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() != 'z') return
+  const t = e.target
+  if (t.isContentEditable || t.closest?.('textarea') || (t.matches?.('input') && !/^(checkbox|radio|button|submit|reset)$/.test(t.type))) return
+  if ($('tools').hidden || !undoable(P()).length) return
+  e.preventDefault()
+  undoLast()
+})
+
 // Handler for checkboxes, the profile dropdown and the import file picker
 document.onchange = (e) => {
   const t = e.target,
@@ -914,6 +1017,7 @@ document.onchange = (e) => {
     // task checkbox
     // checking a skipped task restores it
     if (t.checked) {
+      logAction(p, 'check', [t.dataset.k])
       p.done[t.dataset.k] = 1
       delete p.skip[t.dataset.k]
     } else delete p.done[t.dataset.k]
