@@ -67,10 +67,10 @@ const CHEST =
 // Star icon for the wishlist button (filled through CSS when pressed)
 const STAR =
   '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>'
-// Bookmark icon for the "add to next steps" button (filled through CSS when pressed)
 // Undo arrow for the toolbar button
 const UNDO =
   '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'
+// Bookmark icon for the "add to next steps" button (filled through CSS when pressed)
 const PIN =
   '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'
 // Small icons for the Next steps panel: swap side, move up / down, remove, drag grip
@@ -374,6 +374,20 @@ const blank = () => ({
 })
 // Current profile (missing fields are filled in from blank(), so old saves keep working)
 const P = () => (S.profiles[S.cur] = Object.assign(blank(), S.profiles[S.cur]))
+// Optional features, switched on/off on the Options tab. This is a UI preference, so it lives in S (not in a profile):
+// it applies to every profile and is part of the export file. Turning a feature off only stops its buttons / panels from
+// being drawn; the data behind it (skipped tasks, the next-steps list, the wishlist...) is kept.
+const FEATURES = [
+  { id: 'loot', name: 'Loot', desc: 'Loot tab, the chest button on tasks and the wishlist highlight' },
+  { id: 'skip', name: 'Skip', desc: 'Skip / restore button on tasks' },
+  { id: 'next', name: 'Next steps', desc: 'Bookmark button on tasks and the floating Next steps panel' },
+  { id: 'undo', name: 'Undo', desc: 'Undo button in the toolbar (and the Ctrl+Z shortcut)' },
+  { id: 'reqs', name: 'Requirements', desc: '“Requires: …” line under tasks' },
+  { id: 'tips', name: 'Info tips', desc: 'The ⓘ buttons on tasks and loot items' },
+  { id: 'bulk', name: 'Check all / Clear', desc: 'Buttons in each area header' },
+]
+// Current settings (everything is on unless switched off, so old saves keep working)
+const F = () => (S.features = Object.assign(Object.fromEntries(FEATURES.map((x) => [x.id, true])), S.features))
 // Persist state; ignore errors (e.g. storage blocked in private mode)
 const save = () => {
   try {
@@ -411,6 +425,8 @@ function opts() {
     .map((n) => `<option ${n == S.cur ? 'selected' : ''}>${esc(n)}</option>`)
     .join('')}</select>
 <button data-act="add">Add</button> <button data-act="ren">Rename</button> <button data-act="del">Delete</button></p>
+<h3>Features</h3><p class="mu">Turn off what you don't use. Only the buttons and panels are hidden; your data is kept.</p>
+<div class="feats">${FEATURES.map((x) => `<label><input type="checkbox" data-feat="${x.id}" ${F()[x.id] ? 'checked' : ''}><span>${esc(x.name)} <small class="mu">${esc(x.desc)}</small></span></label>`).join('')}</div>
 <h3>Data</h3><p><button data-act="exp">Export JSON</button> <button data-act="imp">Import JSON</button>
 <button data-act="reset">Reset this profile</button></p>
 <p class="mu">Progress is saved in this browser's localStorage (key <code>${KEY}</code>). Clearing site data erases it, so export a backup now and then.</p>
@@ -421,6 +437,7 @@ function opts() {
 // The checkbox mirrors the state of the task it comes from: ticked = done, crossed = skipped.
 // Clicking a card jumps to the task in its own act tab; the name opens the wiki page; ⓘ shows the note.
 function lootView(p, q) {
+  const ft = F()
   const ai = ACTS[p.lact] ? +p.lact : -1
   const subs = [...new Set(ACTS.filter((_, i) => ai < 0 || i == ai).flatMap((a) => a.subs))]
   const cs = subs.includes(p.lsub) ? p.lsub : ''
@@ -458,7 +475,7 @@ function lootView(p, q) {
     <input type="checkbox" disabled tabindex="-1" aria-label="${dn ? 'Task done' : sk ? 'Task skipped' : 'Task not done'}" ${dn ? 'checked' : ''}>
     ${link ? `<a class="ln" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : `<span class="ln">${name}</span>`}${r ? `<em class="tg">${r[0]}</em>` : ''}
     <a href="#" class="lt" data-goto="${esc(n.k)}" title="Show task">${esc(plain(n.t))}</a></div>
-    ${x.note ? `<button type="button" class="tipbtn" data-tip="${esc(x.note)}" aria-label="${esc(x.note)}">ⓘ</button>` : ''}
+    ${x.note && ft.tips ? `<button type="button" class="tipbtn" data-tip="${esc(x.note)}" aria-label="${esc(x.note)}">ⓘ</button>` : ''}
     <button type="button" class="star" data-wish="${esc(x.url)}" aria-pressed="${w}" title="${w ? 'Remove from wishlist' : 'Add to wishlist'}" aria-label="${w ? 'Remove from wishlist' : 'Add to wishlist'}">${STAR}</button></div></li>`
   }
   // One collapsible section: header with done counter, then its cards
@@ -517,7 +534,7 @@ function applyNextSize() {
 function renderNext(p) {
   const el = $('next')
   p.next = p.next.filter((k) => BY[k]) // forget ids that no longer exist in the data
-  const on = p.next.length > 0,
+  const on = F().next && p.next.length > 0,
     side = p.nextSide == 'left' ? 'l' : 'r',
     edge = p.nextV || (phoneMQ.matches ? 'bottom' : 'top'),
     pinned = p.nextPin !== false,
@@ -613,7 +630,8 @@ function render() {
   hideWiki()
   const p = P(),
     q = $('q').value.trim().toLowerCase()
-  if (p.tab > OPTS_TAB) p.tab = 0
+  const ft = F()
+  if (p.tab > OPTS_TAB || (!ft.loot && p.tab == LOOT_TAB)) p.tab = 0
   const onOpts = p.tab == OPTS_TAB,
     onLoot = p.tab == LOOT_TAB
   // tabs/subs/body collect HTML; all/alld are overall totals (tasks / done) for the progress bar
@@ -651,14 +669,14 @@ function render() {
           (!q || (it.t + ' ' + ar.name + ' ' + it.loot.map((x) => [escUrl(x.url), x.alias].filter(Boolean).join(' ')).join(' ')).toLowerCase().includes(q))
         if (!ok && !sub) return ''
         const sk = !!p.skip[it.k]
-        const wl = it.loot.some((x) => p.wish[x.url])
+        const wl = ft.loot && it.loot.some((x) => p.wish[x.url])
         return `<li class="${p.done[it.k] ? 'done' : sk ? 'skip' : ''}${wl ? ' wish' : ''}"><div class="row"><label>
     <input type="checkbox" data-k="${esc(it.k)}" ${p.done[it.k] ? 'checked' : ''}><span class="tx">${fmt(it.t)}</span>
     ${it.g.map((t) => `<em class="tag tg ${esc(t)}">${esc(TAGS[t] || t)}</em>`).join('')}</label>
-    ${it.tip ? `<button type="button" class="tipbtn" data-tip="${esc(it.tip)}" aria-label="${esc(it.tip)}">ⓘ</button>` : ''}
-    ${it.loot.length ? `<button type="button" class="lootbtn" data-loot="${esc(it.k)}" aria-label="Notable items (${it.loot.length})">${CHEST}</button>` : ''}
-    <button type="button" class="pin" data-next="${esc(it.k)}" aria-pressed="${p.next.includes(it.k)}" title="${p.next.includes(it.k) ? 'Remove from next steps' : 'Add to next steps'}" aria-label="${p.next.includes(it.k) ? 'Remove from next steps' : 'Add to next steps'}">${PIN}</button>
-    <button class="del" data-skip="${esc(it.k)}" aria-pressed="${sk}" title="${sk ? 'Restore task' : 'Skip task (uncompletable)'}" aria-label="${sk ? 'Restore task' : 'Skip task'}">${TRASH}</button></div>${reqs(p, it)}${sub ? `<ul class="sub">${sub}</ul>` : ''}</li>`
+    ${it.tip && ft.tips ? `<button type="button" class="tipbtn" data-tip="${esc(it.tip)}" aria-label="${esc(it.tip)}">ⓘ</button>` : ''}
+    ${it.loot.length && ft.loot ? `<button type="button" class="lootbtn" data-loot="${esc(it.k)}" aria-label="Notable items (${it.loot.length})">${CHEST}</button>` : ''}
+    ${ft.next ? `<button type="button" class="pin" data-next="${esc(it.k)}" aria-pressed="${p.next.includes(it.k)}" title="${p.next.includes(it.k) ? 'Remove from next steps' : 'Add to next steps'}" aria-label="${p.next.includes(it.k) ? 'Remove from next steps' : 'Add to next steps'}">${PIN}</button>` : ''}
+    ${ft.skip ? `<button class="del" data-skip="${esc(it.k)}" aria-pressed="${sk}" title="${sk ? 'Restore task' : 'Skip task (uncompletable)'}" aria-label="${sk ? 'Restore task' : 'Skip task'}">${TRASH}</button>` : ''}</div>${ft.reqs ? reqs(p, it) : ''}${sub ? `<ul class="sub">${sub}</ul>` : ''}</li>`
       }
       // Skip areas with nothing to show; collapsed areas show only their header (a search forces them open)
       const rows = ar.tree.map(row).join('')
@@ -666,7 +684,7 @@ function render() {
       const open = q || !p.col[ar.id],
         id = esc(ar.id)
       h += `<section class="area"><h3 data-col="${id}"><span>${open ? '▾' : '▸'} ${esc(ar.name)}</span>
-    <span><button data-all="${id}">Check all</button> <button data-none="${id}">Clear</button>
+    <span>${ft.bulk ? `<button data-all="${id}">Check all</button> <button data-none="${id}">Clear</button>` : ''}
     <b class="${c == v.length ? 'ok' : ''}">${c == v.length ? 'Done' : c + '/' + v.length}</b></span></h3>`
       if (open) h += '<ul>' + rows + '</ul>'
       h += '</section>'
@@ -691,7 +709,7 @@ function render() {
   // Write everything into the page
   $('tabs').innerHTML =
     tabs +
-    `<button data-tab="${LOOT_TAB}" class="${onLoot ? 'on' : ''}">Loot <small>${lv.d}/${lv.n}</small></button>` +
+    (ft.loot ? `<button data-tab="${LOOT_TAB}" class="${onLoot ? 'on' : ''}">Loot <small>${lv.d}/${lv.n}</small></button>` : '') +
     `<button data-tab="${OPTS_TAB}" class="${onOpts ? 'on' : ''}">Options</button>`
   $('q').placeholder = onLoot ? 'Filter loot…' : 'Filter points of interest…'
   $('tags').hidden = onLoot
@@ -734,6 +752,7 @@ function renderUndo(p) {
   const u = undoable(p),
     last = u.length ? u[u.length - 1] : [],
     b = $('undo')
+  b.hidden = !F().undo
   b.disabled = !u.length
   b.innerHTML = UNDO + ' Undo' + (u.length ? ` <b>${u.length}</b>` : '')
   b.title =
@@ -1004,7 +1023,7 @@ document.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() != 'z') return
   const t = e.target
   if (t.isContentEditable || t.closest?.('textarea') || (t.matches?.('input') && !/^(checkbox|radio|button|submit|reset)$/.test(t.type))) return
-  if ($('tools').hidden || !undoable(P()).length) return
+  if ($('tools').hidden || !F().undo || !undoable(P()).length) return
   e.preventDefault()
   undoLast()
 })
@@ -1021,7 +1040,8 @@ document.onchange = (e) => {
       p.done[t.dataset.k] = 1
       delete p.skip[t.dataset.k]
     } else delete p.done[t.dataset.k]
-  } else if (t.id == 'lact') {
+  } else if (t.dataset.feat) F()[t.dataset.feat] = t.checked
+  else if (t.id == 'lact') {
     p.lact = t.value
     p.lsub = ''
   } else if (t.id == 'lsub') p.lsub = t.value
@@ -1034,7 +1054,9 @@ document.onchange = (e) => {
       try {
         const d = JSON.parse(fr.result)
         if (!d.profiles || !confirm('Replace all current profiles with the imported file?')) return
+        const feat = S.features
         S = d
+        if (!S.features) S.features = feat // files from before the toggles existed keep the current settings
         S.cur = S.profiles[S.cur] ? S.cur : Object.keys(S.profiles)[0]
         save()
         render()

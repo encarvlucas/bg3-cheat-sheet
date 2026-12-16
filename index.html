@@ -167,6 +167,9 @@
         font-weight: 700;
         color: var(--ac);
       }
+      #tools .undo[hidden] {
+        display: none;
+      }
       #tools .undo:disabled {
         opacity: 0.45;
         cursor: default;
@@ -204,6 +207,20 @@
       }
       .pad {
         padding-bottom: 10px;
+      }
+      /* Options tab: feature switches */
+      .feats label {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 8px 16px;
+        cursor: pointer;
+      }
+      .feats input {
+        margin-top: 0.3em;
+      }
+      .feats small {
+        display: block;
       }
       .pad p {
         margin: 6px 12px;
